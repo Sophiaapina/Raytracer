@@ -1,4 +1,8 @@
-package up.isgc.edu;
+package up.isgc.edu.objects;
+
+import up.isgc.edu.core.Intersection;
+import up.isgc.edu.core.Ray;
+import up.isgc.edu.math.Vector3D;
 
 import java.awt.Color;
 
@@ -28,8 +32,6 @@ public abstract class Object3D {
     public Object3D setTransparency(double t, double ior) {
         this.transparency = t; this.ior = ior; return this;
     }
-
-    // Las subclases pueden sobreescribir para texturas procedurales
     public Color getColor(Vector3D point) { return color; }
 
     public abstract Intersection intersect(Ray ray);

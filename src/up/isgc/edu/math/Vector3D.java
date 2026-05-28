@@ -1,4 +1,4 @@
-package up.isgc.edu;
+package up.isgc.edu.math;
 
 public class Vector3D {
     public double x, y, z;

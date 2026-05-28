@@ -1,4 +1,6 @@
-package up.isgc.edu;
+package up.isgc.edu.Lights;
+
+import up.isgc.edu.math.Vector3D;
 
 import java.awt.Color;
 

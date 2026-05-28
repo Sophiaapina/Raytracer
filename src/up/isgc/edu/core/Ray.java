@@ -1,4 +1,6 @@
-package up.isgc.edu;
+package up.isgc.edu.core;
+
+import up.isgc.edu.math.Vector3D;
 
 public class Ray {
     public Vector3D origin;

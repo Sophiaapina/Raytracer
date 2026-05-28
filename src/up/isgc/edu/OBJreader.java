@@ -1,5 +1,8 @@
 package up.isgc.edu;
 
+import up.isgc.edu.math.Vector3D;
+import up.isgc.edu.objects.Triangle;
+
 import java.awt.Color;
 import java.io.BufferedReader;
 import java.io.FileReader;

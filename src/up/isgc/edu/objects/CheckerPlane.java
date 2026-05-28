@@ -1,10 +1,13 @@
-package up.isgc.edu;
+package up.isgc.edu.objects;
+
+import up.isgc.edu.core.Intersection;
+import up.isgc.edu.core.Ray;
+import up.isgc.edu.math.Vector3D;
 
 import java.awt.Color;
 
-// Plano infinito con textura checkerboard procedural
 public class CheckerPlane extends Object3D {
-    private double y;           // altura del plano
+    private double y;
     private Color  colorA;
     private Color  colorB;
     private double tileSize;
@@ -21,7 +24,6 @@ public class CheckerPlane extends Object3D {
     public Color getColor(Vector3D point) {
         int ix = (int) Math.floor(point.x / tileSize);
         int iz = (int) Math.floor(point.z / tileSize);
-        // Manejo correcto de negativos
         if (point.x < 0) ix--;
         if (point.z < 0) iz--;
         return ((ix + iz) % 2 == 0) ? colorA : colorB;
@@ -29,7 +31,7 @@ public class CheckerPlane extends Object3D {
 
     @Override
     public Intersection intersect(Ray ray) {
-        // Plano horizontal y=this.y → t = (y - ray.origin.y) / ray.direction.y
+        // Plano horizontal
         if (Math.abs(ray.direction.y) < 1e-8) return null;
         double t = (y - ray.origin.y) / ray.direction.y;
         if (t < 1e-4) return null;

@@ -1,4 +1,7 @@
-package up.isgc.edu;
+package up.isgc.edu.core;
+
+import up.isgc.edu.math.Vector3D;
+import up.isgc.edu.objects.Object3D;
 
 public class Intersection {
     public double t;

@@ -1,4 +1,6 @@
-package up.isgc.edu;
+package up.isgc.edu.core;
+
+import up.isgc.edu.math.Vector3D;
 
 public class Camera {
     public Vector3D position;
@@ -28,12 +30,10 @@ public class Camera {
         this(position, fovDegrees, width, height, 0.001, Double.MAX_VALUE);
     }
 
-    // int overload (compatibilidad con código viejo)
     public Ray generateRay(int px, int py) {
         return generateRay((double) px, (double) py);
     }
 
-    // double overload — necesario para anti-aliasing con jitter
     public Ray generateRay(double px, double py) {
         double ndcX    = (px + 0.5) / width;
         double ndcY    = (py + 0.5) / height;

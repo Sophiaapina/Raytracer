@@ -1,4 +1,8 @@
-package up.isgc.edu;
+package up.isgc.edu.objects;
+
+import up.isgc.edu.core.Intersection;
+import up.isgc.edu.core.Ray;
+import up.isgc.edu.math.Vector3D;
 
 import java.awt.Color;
 
