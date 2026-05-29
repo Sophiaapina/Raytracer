@@ -21,8 +21,7 @@ public class SceneTwo {
 
     public static void render() throws Exception {
 
-        // ─── 4K PROFESIONAL ───────────────────────────────────
-        int width = 3850;
+        int width = 4096;
         int height = 2160;
 
         Scene scene = new Scene();

@@ -17,10 +17,8 @@ import java.util.List;
 public class SceneOne {
 
     public static void render() throws Exception {
-
-        int width = 3850;
+        int width = 4096;
         int height = 2160;
-
         Scene scene = new Scene();
 
         // piso
@@ -328,6 +326,10 @@ public class SceneOne {
         scene.add(red);
 
         //taza
+        // ─────────────────────────────────────────────
+// TETERA REALISTA
+// ─────────────────────────────────────────────
+
         addBox(
                 scene,
                 1.2,0,-5.9,
@@ -338,32 +340,38 @@ public class SceneOne {
 
         List<Triangle> teapot = OBJreader.loadOBJ(
                 "src/up/isgc/edu/utils/Teapot.obj",
-                new Color(200,108,245)
+                new Color(230,230,228)
         );
 
         for (Triangle t : teapot) {
 
             Triangle tri = new Triangle(
+
                     tv(t.v0,0.55,3.1,1.5,-4.0),
                     tv(t.v1,0.55,3.1,1.5,-4.0),
                     tv(t.v2,0.55,3.1,1.5,-4.0),
+
                     t.n0,
                     t.n1,
                     t.n2,
-                    new Color(200,108,245)
+
+                    new Color(230,230,228)
             );
 
+            // material porcelana/vidrio elegante
             tri.setMaterial(
-                    0.01,
-                    0.04,
-                    1.0,
-                    420
+                    0.02,   // ambient
+                    0.08,   // diffuse
+                    1.0,    // specular
+                    320     // shininess
             );
 
-            tri.setReflectivity(0.08);
+            // reflexión suave
+            tri.setReflectivity(0.04);
 
+            // transparencia más realista
             tri.setTransparency(
-                    0.90,
+                    0.76,
                     1.5
             );
 

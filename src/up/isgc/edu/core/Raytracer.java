@@ -21,13 +21,17 @@ public class Raytracer {
     private Camera camera;
     private Color background;
     private List<Light> lights = new ArrayList<>();
+
     private double ambientStrength = 0.015;
+
+    // Exposición: valores > 1 aclaran, < 1 oscurecen
+    // 0.72 da contraste dramático como la referencia
     private static final double EXPOSURE     = 0.28;
 
     private static final double SHADOW_BIAS  = 1e-4;
     private static final int    MAX_DEPTH    = 6;
-    private static final int    SHADOW_SAMPLES = 8;
-    private static final int    AA_SAMPLES   = 4;
+    private static final int    SHADOW_SAMPLES = 1;
+    private static final int    AA_SAMPLES   = 1;
 
     private static final ThreadLocal<Random> TL_RNG =
             ThreadLocal.withInitial(Random::new);
@@ -40,7 +44,7 @@ public class Raytracer {
 
     public void addLight(Light light) { lights.add(light); }
 
-    // sombras
+    // ── sombras ──────────────────────────────────────────────────────────────
 
     private double shadowFactor(Vector3D point, Light light) {
         Vector3D dir    = light.directionFrom(point).normalize();
@@ -49,7 +53,7 @@ public class Raytracer {
         return scene.anyIntersection(new Ray(origin, dir), maxD) ? 0.0 : 1.0;
     }
 
-    // iluminacion
+    // ── iluminación local ─────────────────────────────────────────────────────
 
     private double[] localPhong(Intersection hit, Ray ray) {
         Object3D obj = hit.object;
@@ -86,7 +90,7 @@ public class Raytracer {
         return new double[]{r, g, b};
     }
 
-    // trace ray
+    // ── traceRay ─────────────────────────────────────────────────────────────
 
     private Color traceRay(Ray ray, int depth) {
         if (depth > MAX_DEPTH) return background;
@@ -99,46 +103,95 @@ public class Raytracer {
         double[] local = localPhong(hit, ray);
         double rr = local[0], rg = local[1], rb = local[2];
 
-        // Reflexión y fresnel
-        if (obj.reflectivity > 0 && depth < MAX_DEPTH) {
-            Vector3D I    = ray.direction.normalize();
-            Vector3D refl = I.subtract(N.scale(2*I.dot(N))).normalize();
-            Color reflColor = traceRay(
-                    new Ray(hit.point.add(refl.scale(SHADOW_BIAS)), refl), depth+1);
-            double fresnel = Math.pow(1.0 - Math.max(0, -I.dot(N)), 5.0);
-            double rf = obj.reflectivity + (1.0-obj.reflectivity)*fresnel;
-            rr = rr*(1-rf) + (reflColor.getRed()  /255.0)*rf;
-            rg = rg*(1-rf) + (reflColor.getGreen()/255.0)*rf;
-            rb = rb*(1-rf) + (reflColor.getBlue() /255.0)*rf;
-        }
+        // ── Reflexión + Refracción con Fresnel Schlick correcto ────────────
+        if ((obj.reflectivity > 0 || obj.transparency > 0) && depth < MAX_DEPTH) {
 
-        // Refraccion
-        if (obj.transparency > 0 && depth < MAX_DEPTH) {
-            Vector3D I   = ray.direction.normalize();
-            double cosI  = -N.dot(I);
-            boolean entering = cosI > 0;
-            Vector3D n   = entering ? N : N.scale(-1);
-            double ni    = entering ? 1.0 : obj.ior;
-            double nt    = entering ? obj.ior : 1.0;
-            double ratio = ni/nt;
-            double cos2t = 1 - ratio*ratio*(1-cosI*cosI);
-            if (cos2t >= 0) {
-                Vector3D rd = I.scale(ratio)
-                        .add(n.scale(ratio*Math.abs(cosI)-Math.sqrt(cos2t))).normalize();
-                Color rc = traceRay(new Ray(hit.point.add(rd.scale(SHADOW_BIAS)), rd), depth+1);
-                double tr = obj.transparency;
-                rr = rr*(1-tr) + (rc.getRed()  /255.0)*tr;
-                rg = rg*(1-tr) + (rc.getGreen()/255.0)*tr;
-                rb = rb*(1-tr) + (rc.getBlue() /255.0)*tr;
+            Vector3D I = ray.direction.normalize();
+
+            // Determinar si el rayo entra o sale del material
+            // N siempre apunta hacia afuera de la superficie
+            boolean entering = I.dot(N) < 0;
+            Vector3D faceN = entering ? N : N.scale(-1); // normal hacia el lado del rayo
+
+            // cosTheta = ángulo entre el rayo incidente y la normal orientada
+            // Siempre positivo y consistente con la orientación
+            double cosTheta = Math.max(0.0, -I.dot(faceN));
+
+            // F0 correcto: derivado del IOR del material, no de reflectivity
+            // F0 = ((n1-n2)/(n1+n2))^2  con n1=1 (aire), n2=obj.ior
+            double n1 = 1.0, n2 = obj.ior > 0 ? obj.ior : 1.5;
+            double F0 = (n1 - n2) / (n1 + n2);
+            F0 = F0 * F0;
+            // Fresnel Schlick: F = F0 + (1-F0)*(1-cosTheta)^5
+            double fresnel = F0 + (1.0 - F0) * Math.pow(1.0 - cosTheta, 5.0);
+
+            // Para objetos solo reflectivos (no transparentes), usar reflectivity directamente
+            if (obj.transparency <= 0) {
+                fresnel = obj.reflectivity + (1.0 - obj.reflectivity)
+                        * Math.pow(1.0 - cosTheta, 5.0);
+            }
+
+            // Rayo de reflexión (usa N original, no faceN)
+            Vector3D refl = I.subtract(N.scale(2.0 * I.dot(N))).normalize();
+            Color reflColor = traceRay(
+                    new Ray(hit.point.add(faceN.scale(SHADOW_BIAS)), refl), depth + 1);
+            double reflR = reflColor.getRed()   / 255.0;
+            double reflG = reflColor.getGreen() / 255.0;
+            double reflB = reflColor.getBlue()  / 255.0;
+
+            if (obj.transparency > 0) {
+                // IOR correcto según dirección
+                double ni = entering ? n1 : n2;
+                double nt = entering ? n2 : n1;
+                double ratio = ni / nt;
+                double sin2t = ratio * ratio * (1.0 - cosTheta * cosTheta);
+
+                if (sin2t <= 1.0) {
+                    // Refracción normal — vector de Snell correcto
+                    double cosT = Math.sqrt(1.0 - sin2t);
+                    // rd = ratio*I + (ratio*cosTheta - cosT)*faceN
+                    Vector3D rd = I.scale(ratio)
+                            .add(faceN.scale(ratio * cosTheta - cosT))
+                            .normalize();
+                    Color rc = traceRay(
+                            new Ray(hit.point.add(faceN.scale(-SHADOW_BIAS)), rd), depth + 1);
+                    double refrR = rc.getRed()   / 255.0;
+                    double refrG = rc.getGreen() / 255.0;
+                    double refrB = rc.getBlue()  / 255.0;
+
+                    // Conservación de energía:
+                    // fresnel  → reflexión
+                    // (1-fresnel)*transparency → refracción
+                    // resto    → componente local (diffuse/ambient)
+                    double kr = fresnel;
+                    double kt = (1.0 - fresnel) * obj.transparency;
+                    double kd = Math.max(0.0, 1.0 - kr - kt);
+
+                    rr = rr * kd + reflR * kr + refrR * kt;
+                    rg = rg * kd + reflG * kr + refrG * kt;
+                    rb = rb * kd + reflB * kr + refrB * kt;
+
+                } else {
+                    // Reflexión interna total — toda la energía va a reflexión
+                    rr = reflR;
+                    rg = reflG;
+                    rb = reflB;
+                }
+            } else {
+                // Solo reflexión
+                rr = rr * (1.0 - fresnel) + reflR * fresnel;
+                rg = rg * (1.0 - fresnel) + reflG * fresnel;
+                rb = rb * (1.0 - fresnel) + reflB * fresnel;
             }
         }
 
         // Tone mapping ACES filmic + exposición + gamma
+        // ACES da más contraste y colores más vivos que Reinhard
         rr = acesToneMap(rr * EXPOSURE);
         rg = acesToneMap(rg * EXPOSURE);
         rb = acesToneMap(rb * EXPOSURE);
 
-        // gama
+        // Gamma 2.2
         rr = Math.pow(rr, 1.0/2.2);
         rg = Math.pow(rg, 1.0/2.2);
         rb = Math.pow(rb, 1.0/2.2);
@@ -149,13 +202,13 @@ public class Raytracer {
                 (int)(Math.min(1, Math.max(0, rb))*255));
     }
 
-    // tone mapping
+    // ACES filmic tone mapping — preserva colores saturados y da negros más profundos
     private static double acesToneMap(double x) {
         double a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
         return Math.max(0, Math.min(1, (x*(a*x+b)) / (x*(c*x+d)+e)));
     }
 
-    // render
+    // ── render ────────────────────────────────────────────────────────────────
 
     public BufferedImage render() throws InterruptedException {
         scene.buildBVH();
