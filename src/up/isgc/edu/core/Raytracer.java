@@ -31,7 +31,7 @@ public class Raytracer {
     private static final double SHADOW_BIAS  = 1e-4;
     private static final int    MAX_DEPTH    = 6;
     private static final int    SHADOW_SAMPLES = 1;
-    private static final int    AA_SAMPLES   = 1;
+    private static final int    AA_SAMPLES   = 3;
 
     private static final ThreadLocal<Random> TL_RNG =
             ThreadLocal.withInitial(Random::new);

@@ -7,7 +7,7 @@ import up.isgc.edu.math.Vector3D;
 import java.awt.Color;
 
 public class CheckerPlane extends Object3D {
-    private double y;
+    public double y;
     private Color  colorA;
     private Color  colorB;
     private double tileSize;

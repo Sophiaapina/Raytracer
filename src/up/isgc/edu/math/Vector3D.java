@@ -25,8 +25,17 @@ public class Vector3D {
     public double length()        { return Math.sqrt(lengthSquared()); }
 
     public Vector3D normalize() {
+
         double l = length();
-        return new Vector3D(x/l, y/l, z/l);
+
+        if (l < 1e-12)
+            return new Vector3D(0,0,0);
+
+        return new Vector3D(
+                x / l,
+                y / l,
+                z / l
+        );
     }
 
     @Override

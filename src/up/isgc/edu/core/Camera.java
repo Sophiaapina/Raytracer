@@ -9,6 +9,11 @@ public class Camera {
     public int      height;
     public double   nearClip;
     public double   farClip;
+    private Vector3D target;
+
+    private Vector3D forward;
+    private Vector3D right;
+    private Vector3D up;
 
     private double tanHalfFov;
     private double aspectRatio;
